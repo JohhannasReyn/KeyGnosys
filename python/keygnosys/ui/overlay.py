@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import time
 
-from PySide6.QtCore import QPoint, Qt, QTimer
+import shiboken6
+from PySide6.QtCore import QPoint, QRect, QSize, Qt, QTimer
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QApplication, QVBoxLayout, QWidget
 
 from .. import binding_store, paths
@@ -21,13 +23,12 @@ from .control_bar import ControlBar
 from .define_mode import DefineMode
 from .keyboard_view import KeyboardView
 from .notice_tray import NoticeTray
+from .placement import default_spot, fit
 from .platform import clickthrough
 from .theme import ResolvedTheme, system_is_dark
 
 #: Vertical gap between the control bar and the keyboard beneath it.
 DOCK_GAP = 4
-#: Margin from the bottom of the screen when no saved position exists.
-SCREEN_MARGIN = 48
 
 
 class KeyboardWindow(QWidget):
@@ -352,6 +353,7 @@ class Overlay:
         if self.settings.get("appearance.overlay_visible", True):
             self.window.show()
         self._reposition()
+        self._watch_screens()
 
         # Native window flags need a real window handle, so they are applied
         # after show() rather than in the constructor.
@@ -365,18 +367,66 @@ class Overlay:
                     clickthrough.unavailable_reason()
                     or "Click-through is unavailable here.")
 
+    # -- screens ----------------------------------------------------------
+
+    def screens(self) -> tuple[list[QRect], QRect]:
+        """Available geometry of every connected screen, and the primary's."""
+        primary = QGuiApplication.primaryScreen()
+        return ([s.availableGeometry() for s in QGuiApplication.screens()],
+                primary.availableGeometry())
+
+    def _watch_screens(self) -> None:
+        if getattr(self, "_watching_screens", False):
+            return
+        self._watching_screens = True
+        app = QGuiApplication.instance()
+        # Deferred: when a screen goes, Qt may still list it, and may move
+        # our windows itself, during the signal.
+        app.screenAdded.connect(self._on_screen_added)
+        app.screenRemoved.connect(self._refit_soon)
+        for screen in QGuiApplication.screens():
+            screen.availableGeometryChanged.connect(self._refit_soon)
+
+    def _on_screen_added(self, screen) -> None:
+        screen.availableGeometryChanged.connect(self._refit_soon)
+        self._refit_soon()
+
+    def _refit_soon(self, *_args) -> None:
+        QTimer.singleShot(0, self.refit)
+
+    def _group_size(self) -> QSize:
+        bar = self.bar.frameGeometry()
+        window = self.window.frameGeometry()
+        return QSize(max(bar.width(), window.width()),
+                     bar.height() + DOCK_GAP + window.height())
+
+    def refit(self) -> None:
+        """Pull the overlay back onto a connected screen if it left one."""
+        if not shiboken6.isValid(self.bar) or not self.bar.isVisible():
+            return
+        rects, primary = self.screens()
+        current = self.bar.pos()
+        top_left = fit(QRect(current, self._group_size()), rects, primary)
+        if top_left != current:
+            self._place(top_left)
+            self._save_position()
+
     def _reposition(self) -> None:
+        rects, primary = self.screens()
+        size = self._group_size()
         saved_x = self.settings.get("appearance.position.x")
         saved_y = self.settings.get("appearance.position.y")
         if saved_x is not None and saved_y is not None:
-            top_left = QPoint(int(saved_x), int(saved_y))
+            saved = QPoint(int(saved_x), int(saved_y))
+            top_left = fit(QRect(saved, size), rects, primary)
         else:
-            screen = QApplication.primaryScreen().availableGeometry()
-            total_h = self.bar.height() + DOCK_GAP + self.window.height()
-            top_left = QPoint(
-                screen.center().x() - self.window.width() // 2,
-                screen.bottom() - total_h - SCREEN_MARGIN,
-            )
+            saved = None
+            top_left = default_spot(size, primary)
+        self._place(top_left)
+        if saved is not None and top_left != saved:
+            self._save_position()
+
+    def _place(self, top_left: QPoint) -> None:
         self.bar.move(top_left)
         self.window.move(top_left.x(),
                          top_left.y() + self.bar.height() + DOCK_GAP)

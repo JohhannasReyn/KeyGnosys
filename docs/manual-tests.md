@@ -284,6 +284,7 @@ Every row here is a P7 test. A failure leaves a key or a button held.
 | 12.2 | Engage the layer. | Legends change to the cursor layer. |
 | 12.3 | Trigger the `overlay.toggle` action. | The overlay shows or hides. |
 | 12.4 | Move a window between monitors and watch the overlay. | The slot list updates within about 250 ms, and not more often than that. |
+| 12.5 | Drag the overlay onto a second monitor, quit it, turn that monitor off (or unplug it), and start the overlay again. Then, with the overlay running on the second monitor, turn that monitor off. | Both times the overlay appears fully visible: on the primary screen's bottom centre if it was wholly on the lost monitor, or pulled fully onto the screen it overlapped most. `appearance.position` in `%APPDATA%\KeyGnosys\settings.json` is updated to the new spot. |
 
 ## 13. Define mode
 

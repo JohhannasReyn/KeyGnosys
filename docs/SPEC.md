@@ -672,6 +672,13 @@ Single document, user config root, written by the settings UI.
 }
 ```
 
+The saved `position` is checked against the connected screens when the overlay
+starts and again whenever a screen is added, removed or changes its available
+area. If the overlay (bar and keyboard together) lies wholly on connected
+screens, it stays where it is, even across two monitors. If it is partly off, it
+is pulled fully onto the screen it overlaps most. If it is on no screen, it moves
+to the bottom centre of the primary screen. Any such move is saved.
+
 Unknown keys are preserved on rewrite (forward compatibility). Out-of-range values
 are clamped, and the clamp is reported as a diagnostic.
 
