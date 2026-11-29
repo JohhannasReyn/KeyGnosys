@@ -155,3 +155,25 @@ def test_tray_bring_here_moves_the_overlay(make_overlay):
     tray_action(overlay, "Bring overlay here").trigger()
 
     assert LEFT.contains(group_rect(overlay))
+
+
+# -- no gap between bar and keyboard --------------------------------------
+# Nothing is painted in a gap, so clicks there would fall through to the
+# window behind even with click-through off.
+
+def touches(overlay: Overlay) -> bool:
+    bar = overlay.bar.frameGeometry()
+    return overlay.window.frameGeometry().top() == bar.bottom() + 1
+
+
+def test_keyboard_touches_the_bar_when_shown(make_overlay):
+    overlay = make_overlay(400, 300, [PRIMARY, LEFT])
+    overlay.show()
+    assert touches(overlay)
+
+
+def test_keyboard_touches_the_bar_after_a_drag(make_overlay):
+    overlay = make_overlay(400, 300, [PRIMARY, LEFT])
+    overlay.show()
+    overlay._on_dragged(QPoint(600, 400))
+    assert touches(overlay)

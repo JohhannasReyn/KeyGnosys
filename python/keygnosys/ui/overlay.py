@@ -31,7 +31,9 @@ from .theme import ResolvedTheme, system_is_dark
 from .tray_icon import TrayIcon
 
 #: Vertical gap between the control bar and the keyboard beneath it.
-DOCK_GAP = 4
+#: Zero: nothing is painted in a gap, so with click-through off a click
+#: there would fall through to the window behind.
+DOCK_GAP = 0
 
 
 class KeyboardWindow(QWidget):
