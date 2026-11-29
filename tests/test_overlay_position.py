@@ -130,15 +130,28 @@ def test_core_summon_request_summons(make_overlay):
     assert LEFT.contains(group_rect(overlay))
 
 
-def test_tray_menu_offers_bring_here_show_hide_and_quit(make_overlay):
+def tray_action(overlay: Overlay, label: str):
+    for action in overlay.tray_icon.contextMenu().actions():
+        if action.text() == label:
+            return action
+    raise AssertionError(f"no tray item {label!r}")
+
+
+def test_tray_menu_lists_its_items(make_overlay):
+    overlay = make_overlay(400, 500, [PRIMARY, LEFT])
+    overlay.show()
+    labels = [a.text() for a in overlay.tray_icon.contextMenu().actions()
+              if not a.isSeparator()]
+    assert labels == ["Open overlay", "Bring overlay here",
+                      "Show or hide keyboard", "Hide tray icon",
+                      "Quit KeyGnosys"]
+
+
+def test_tray_bring_here_moves_the_overlay(make_overlay):
     overlay = make_overlay(400, 500, [PRIMARY, LEFT])
     overlay.show()
     overlay.pointer = lambda: QPoint(-1000, 0)
-    labels = [a.text() for a in overlay.tray_icon.contextMenu().actions()
-              if not a.isSeparator()]
-    assert labels == ["Bring overlay here", "Show or hide keyboard",
-                      "Quit KeyGnosys"]
 
-    overlay.tray_icon.contextMenu().actions()[0].trigger()
+    tray_action(overlay, "Bring overlay here").trigger()
 
     assert LEFT.contains(group_rect(overlay))

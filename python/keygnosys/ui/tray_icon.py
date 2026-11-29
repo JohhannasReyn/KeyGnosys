@@ -39,26 +39,32 @@ def _icon() -> QIcon:
 
 
 class TrayIcon(QSystemTrayIcon):
-    """Tray icon with Bring overlay here, Show or hide keyboard, and Quit."""
+    """The tray icon and its menu. Every item calls back into the overlay."""
 
-    def __init__(self, on_summon: Callable[[], None],
+    def __init__(self, on_open: Callable[[], None],
+                 on_summon: Callable[[], None],
                  on_toggle: Callable[[], None],
+                 on_hide_icon: Callable[[], None],
                  on_quit: Callable[[], None]) -> None:
         super().__init__(_icon())
         self.setToolTip("KeyGnosys")
         self._menu = QMenu()
-        self._menu.addAction("Bring overlay here").triggered.connect(
-            lambda _checked=False: on_summon())
-        self._menu.addAction("Show or hide keyboard").triggered.connect(
-            lambda _checked=False: on_toggle())
-        self._menu.addSeparator()
-        self._menu.addAction("Quit KeyGnosys").triggered.connect(
-            lambda _checked=False: on_quit())
+        for label, callback in (("Open overlay", on_open),
+                                ("Bring overlay here", on_summon),
+                                ("Show or hide keyboard", on_toggle),
+                                (None, None),
+                                ("Hide tray icon", on_hide_icon),
+                                ("Quit KeyGnosys", on_quit)):
+            if label is None:
+                self._menu.addSeparator()
+                continue
+            self._menu.addAction(label).triggered.connect(
+                lambda _checked=False, cb=callback: cb())
         self.setContextMenu(self._menu)
-        # A left click is the quickest way back.
+        # A left click opens the overlay where it was.
         self.activated.connect(self._on_activated)
-        self._on_summon = on_summon
+        self._on_open = on_open
 
     def _on_activated(self, reason: QSystemTrayIcon.ActivationReason) -> None:
         if reason == QSystemTrayIcon.Trigger:
-            self._on_summon()
+            self._on_open()

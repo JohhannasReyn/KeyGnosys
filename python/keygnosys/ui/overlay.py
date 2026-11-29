@@ -12,7 +12,9 @@ import time
 import shiboken6
 from PySide6.QtCore import QPoint, QRect, QSize, Qt, QTimer
 from PySide6.QtGui import QCursor, QGuiApplication
-from PySide6.QtWidgets import QApplication, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QApplication, QSystemTrayIcon, QVBoxLayout, QWidget,
+)
 
 from .. import binding_store, paths
 from ..coreclient.base import CoreClient
@@ -68,9 +70,16 @@ class Overlay:
         self.bar = ControlBar()
         self.tray = NoticeTray()
         self.define = DefineMode(self)
-        self.tray_icon = TrayIcon(on_summon=self.summon,
-                                  on_toggle=self._on_hide,
-                                  on_quit=self._on_quit)
+        #: True while the overlay is closed to the tray: the bar and the
+        #: keyboard are hidden but the program, and the core, keep running.
+        #: Never saved -- every start opens the overlay.
+        self.closed = False
+        # Lambdas, so the overlay's methods are looked up at call time.
+        self.tray_icon = TrayIcon(on_open=lambda: self.open(),
+                                  on_summon=lambda: self.summon(),
+                                  on_toggle=lambda: self._on_hide(),
+                                  on_hide_icon=lambda: self._hide_tray_icon(),
+                                  on_quit=lambda: self._on_quit())
 
         self._apply_documents()
         self._populate_bar()
@@ -162,7 +171,7 @@ class Overlay:
         self.bar.layoutChanged.connect(self._on_layout)
         self.bar.themeChanged.connect(self._on_theme)
         self.bar.hideRequested.connect(self._on_hide)
-        self.bar.quitRequested.connect(self._on_quit)
+        self.bar.quitRequested.connect(self._on_close_button)
         self.bar.dragged.connect(self._on_dragged)
         self.bar.defineToggled.connect(self.define.set_active)
         self.bar.undoRequested.connect(self.define.undo)
@@ -181,7 +190,7 @@ class Overlay:
         self.client.diagnostic.connect(self._on_diagnostic)
         self.client.focusChanged.connect(self._on_focus)
         self.client.windowsChanged.connect(self._on_windows)
-        self.client.overlayToggleRequested.connect(self._on_hide)
+        self.client.overlayToggleRequested.connect(self._on_toggle_request)
         self.client.overlaySummonRequested.connect(self.summon)
         self.client.connected.connect(self._on_connected)
         self.client.disconnected.connect(self._on_disconnected)
@@ -337,6 +346,62 @@ class Overlay:
         self.settings.set("appearance.overlay_visible", visible)
         self.settings.save()
 
+    def _on_toggle_request(self) -> None:
+        # The overlay.toggle action: when closed to the tray, it opens.
+        if self.closed:
+            self.open()
+        else:
+            self._on_hide()
+
+    # -- tray -------------------------------------------------------------
+
+    def _tray_enabled(self) -> bool:
+        return (bool(self.settings.get("window.tray_icon", True))
+                and QSystemTrayIcon.isSystemTrayAvailable())
+
+    def _update_tray(self) -> None:
+        enabled = self._tray_enabled()
+        self.tray_icon.setVisible(enabled)
+        self.bar.set_close_to_tray(enabled)
+
+    def _on_close_button(self) -> None:
+        if self._tray_enabled():
+            self.close_to_tray()
+        else:
+            self._on_quit()
+
+    def close_to_tray(self) -> None:
+        """Hide the bar and keyboard; the program keeps running."""
+        if self.closed:
+            return
+        self.define.exit()
+        self._save_position()
+        self.closed = True
+        for widget in (self.bar, self.window, self.tray):
+            widget.hide()
+
+    def open(self) -> None:
+        """Re-open the overlay where it was, after closing it to the tray."""
+        if not self.closed:
+            return
+        self.closed = False
+        self.bar.show()
+        if self.settings.get("appearance.overlay_visible", True):
+            self.window.show()
+        self.refit()
+        QTimer.singleShot(0, self._reapply_native_flags)
+
+    def _hide_tray_icon(self) -> None:
+        # Hiding the icon while closed would leave no way back.
+        self.open()
+        self.settings.set("window.tray_icon", False)
+        self.settings.save()
+        self._update_tray()
+        self.show_notice(
+            "Tray icon hidden. The close button now quits KeyGnosys. To bring "
+            "the icon back, set window.tray_icon to true in settings.json.",
+            level="warning")
+
     def _on_quit(self) -> None:
         self.shutdown()
         QApplication.instance().quit()
@@ -359,7 +424,7 @@ class Overlay:
             self.window.show()
         self._reposition()
         self._watch_screens()
-        self.tray_icon.show()
+        self._update_tray()
 
         # Native window flags need a real window handle, so they are applied
         # after show() rather than in the constructor.
@@ -393,6 +458,7 @@ class Overlay:
         attached: the position check cannot see that, but the user can
         always reach the screen they are looking at.
         """
+        self.open()
         rects, primary = self.screens()
         here = self.pointer()
         screen = next((r for r in rects if r.contains(here)), primary)

@@ -667,7 +667,8 @@ Single document, user config root, written by the settings UI.
   },
   "window": {
     "pinned": true,                 // always-on-top
-    "click_through": true
+    "click_through": true,
+    "tray_icon": true               // false = no tray icon; the close button quits
   }
 }
 ```
@@ -680,11 +681,28 @@ is pulled fully onto the screen it overlaps most. If it is on no screen, it move
 to the bottom centre of the primary screen. Any such move is saved.
 
 A monitor that is powered off but still reports as attached cannot be detected
-this way. For that case the overlay has a notification-area icon. Clicking it,
-or choosing **Bring overlay here** from its menu, moves the overlay to the bottom
-centre of the screen under the pointer. The `overlay.summon` action does the
-same from the cursor layer. The menu also has **Show or hide keyboard** and
-**Quit KeyGnosys**.
+this way. For that case, choose **Bring overlay here** from the tray menu (below),
+or use the `overlay.summon` action from the cursor layer. Either one moves the
+overlay to the bottom centre of the screen under the pointer and shows the
+keyboard.
+
+**Tray icon** (`window.tray_icon`, on by default). While it is on, the program
+shows a notification-area icon, and the control bar's close button (✕) closes
+the overlay to the tray rather than quitting. Closed to the tray, the bar and
+keyboard are hidden and define mode is left, but the program and the core keep
+running, and the cursor layer keeps working. A left click on the icon re-opens
+the overlay where it was. The `overlay.toggle` action also re-opens it. The
+icon's menu holds:
+
+- **Open overlay**
+- **Bring overlay here**
+- **Show or hide keyboard**
+- **Hide tray icon**: sets `window.tray_icon` to false, and opens the overlay
+  first if it was closed
+- **Quit KeyGnosys**
+
+With the icon off, there is no tray icon, and ✕ quits as it always did. The
+closed state is not saved: every start opens the overlay.
 
 Unknown keys are preserved on rewrite (forward compatibility). Out-of-range values
 are clamped, and the clamp is reported as a diagnostic.
