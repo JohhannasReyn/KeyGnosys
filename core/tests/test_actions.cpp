@@ -128,7 +128,8 @@ KGN_TEST(every_catalog_name_round_trips) {
         ActionId::WindowCycle,        ActionId::WindowSlot,
         ActionId::WindowFocusMonitor, ActionId::WindowMoveToMonitor,
         ActionId::LayerRelease,       ActionId::OverlayToggle,
-        ActionId::SystemReload,       ActionId::KeyPassthrough,
+        ActionId::OverlaySummon,      ActionId::SystemReload,
+        ActionId::KeyPassthrough,
     };
     for (const ActionId id : ids) {
         const std::string_view name = kgn::actionName(id);
@@ -173,6 +174,7 @@ KGN_TEST(parameterless_actions_ignore_whatever_params_they_are_given) {
     KGN_CHECK(parseOk("pointer.precision", "{}").id == ActionId::PointerPrecision);
     KGN_CHECK(parseOk("layer.release", R"({"stray":1})").id == ActionId::LayerRelease);
     KGN_CHECK(parseOk("overlay.toggle", "{}").id == ActionId::OverlayToggle);
+    KGN_CHECK(parseOk("overlay.summon", "{}").id == ActionId::OverlaySummon);
     KGN_CHECK(parseOk("system.reload", "{}").id == ActionId::SystemReload);
 }
 
@@ -310,6 +312,7 @@ KGN_TEST(one_shot_actions_produce_one_effect_each) {
                              }()},
                             {key("Escape"), simple(ActionId::LayerRelease)},
                             {key("KeyM"), simple(ActionId::OverlayToggle)},
+                            {key("KeyN"), simple(ActionId::OverlaySummon)},
                             {key("KeyR"), simple(ActionId::SystemReload)}},
                            effects);
 
@@ -320,6 +323,7 @@ KGN_TEST(one_shot_actions_produce_one_effect_each) {
         {"Digit1", Effect::Kind::Window},
         {"Escape", Effect::Kind::LayerRelease},
         {"KeyM", Effect::Kind::OverlayToggle},
+        {"KeyN", Effect::Kind::OverlaySummon},
         {"KeyR", Effect::Kind::ReloadConfig},
     };
     for (const auto& [name, kind] : expected) {

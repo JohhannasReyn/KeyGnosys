@@ -284,6 +284,10 @@ Every row here is a P7 test. A failure leaves a key or a button held.
 | 12.2 | Engage the layer. | Legends change to the cursor layer. |
 | 12.3 | Trigger the `overlay.toggle` action. | The overlay shows or hides. |
 | 12.4 | Move a window between monitors and watch the overlay. | The slot list updates within about 250 ms, and not more often than that. |
+| 12.5 | Drag the overlay onto a second monitor, quit it, turn that monitor off (or unplug it), and start the overlay again. Then, with the overlay running on the second monitor, turn that monitor off. | Both times the overlay appears fully visible: on the primary screen's bottom centre if it was wholly on the lost monitor, or pulled fully onto the screen it overlapped most. `appearance.position` in `%APPDATA%\KeyGnosys\settings.json` is updated to the new spot. |
+| 12.6 | Put the overlay on a monitor, then turn that monitor off in a way Windows still lists it as attached (the overlay stays there). From another screen, click the KeyGnosys tray icon; then try **Bring overlay here** from its menu, and an `overlay.summon` key in the layer. | Each brings the overlay to the bottom centre of the screen under the pointer, fully visible, with the keyboard shown. The new position is saved. |
+| 12.7 | With the tray icon on (the default), press ✕ on the control bar. Engage the layer and move the pointer. Then left-click the tray icon. | ✕ hides the bar and keyboard, and the tray icon stays. The cursor layer still works while it is closed. The click re-opens the overlay where it was. |
+| 12.8 | From the tray menu choose **Hide tray icon**, then press ✕. Set `window.tray_icon` back to `true` in `%APPDATA%\KeyGnosys\settings.json` and start the overlay. | The icon goes, and a yellow notice says how to bring it back. ✕ then quits. After the restart, the icon is back. |
 
 ## 13. Define mode
 

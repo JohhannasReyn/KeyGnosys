@@ -273,6 +273,12 @@ class ControlBar(QWidget):
 
     # -- signal plumbing --------------------------------------------------
 
+    def set_close_to_tray(self, to_tray: bool) -> None:
+        """The close button closes to the tray when the icon is on, else quits."""
+        self._quit.setToolTip(
+            "Close to the tray (KeyGnosys keeps running; Quit is in the "
+            "tray menu)" if to_tray else "Quit KeyGnosys")
+
     def _on_define_toggled(self, on: bool) -> None:
         self.define_button.setText("Done" if on else "Define")
         self.defineToggled.emit(on)

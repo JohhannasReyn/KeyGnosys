@@ -48,6 +48,9 @@ class CoreClient(QObject):
     #: The `overlay.toggle` action fired. Carries no payload: only the overlay
     #: knows whether it is currently visible, so the core asks rather than tells.
     overlayToggleRequested = Signal()
+    #: The `overlay.summon` action fired: bring the overlay to the screen
+    #: under the pointer. Carries no payload.
+    overlaySummonRequested = Signal()
     #: (payload with kinds / bindings_id) the core's running configuration
     #: changed, by `reload_config` or `set_bindings`
     configChanged = Signal(dict)

@@ -125,6 +125,8 @@ class IpcClient(CoreClient):
             self.windowsChanged.emit(data.get("slots") or [])
         elif name == "overlay_toggle":
             self.overlayToggleRequested.emit()
+        elif name == "overlay_summon":
+            self.overlaySummonRequested.emit()
         elif name == "diagnostic":
             self.diagnostic.emit(data)
         elif name == "config_changed":

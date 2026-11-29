@@ -667,10 +667,42 @@ Single document, user config root, written by the settings UI.
   },
   "window": {
     "pinned": true,                 // always-on-top
-    "click_through": true
+    "click_through": true,
+    "tray_icon": true               // false = no tray icon; the close button quits
   }
 }
 ```
+
+The saved `position` is checked against the connected screens when the overlay
+starts and again whenever a screen is added, removed or changes its available
+area. If the overlay (bar and keyboard together) lies wholly on connected
+screens, it stays where it is, even across two monitors. If it is partly off, it
+is pulled fully onto the screen it overlaps most. If it is on no screen, it moves
+to the bottom centre of the primary screen. Any such move is saved.
+
+A monitor that is powered off but still reports as attached cannot be detected
+this way. For that case, choose **Bring overlay here** from the tray menu (below),
+or use the `overlay.summon` action from the cursor layer. Either one moves the
+overlay to the bottom centre of the screen under the pointer and shows the
+keyboard.
+
+**Tray icon** (`window.tray_icon`, on by default). While it is on, the program
+shows a notification-area icon, and the control bar's close button (✕) closes
+the overlay to the tray rather than quitting. Closed to the tray, the bar and
+keyboard are hidden and define mode is left, but the program and the core keep
+running, and the cursor layer keeps working. A left click on the icon re-opens
+the overlay where it was. The `overlay.toggle` action also re-opens it. The
+icon's menu holds:
+
+- **Open overlay**
+- **Bring overlay here**
+- **Show or hide keyboard**
+- **Hide tray icon**: sets `window.tray_icon` to false, and opens the overlay
+  first if it was closed
+- **Quit KeyGnosys**
+
+With the icon off, there is no tray icon, and ✕ quits as it always did. The
+closed state is not saved: every start opens the overlay.
 
 Unknown keys are preserved on rewrite (forward compatibility). Out-of-range values
 are clamped, and the clamp is reported as a diagnostic.
@@ -1076,6 +1108,7 @@ events.
 | `pointer` | `{x, y, monitor}` | Only while cursor layer is engaged, ≤20 Hz |
 | `drag_lock` | `{button, active}` | Drag lock engaged/released |
 | `overlay_toggle` | `{}` | The `overlay.toggle` action fired; the overlay shows or hides itself |
+| `overlay_summon` | `{}` | The `overlay.summon` action fired; the overlay moves to the screen under the pointer |
 | `config_changed` | `{kinds:["bindings","layouts",…], bindings_id:string}` | Core reloaded config (`reload_config`), or `set_bindings` switched the running map |
 | `diagnostic` | `{level:"info"\|"warn"\|"error", code, message, file?}` | §11 |
 | `shutdown` | `{reason}` | Core is exiting |
@@ -1568,6 +1601,7 @@ the button is guaranteed up — P7 outranks fidelity to the gesture.
 |--------|--------|----------------|-----------|
 | `layer.release` | — | `Exit` | Leave the cursor layer, release everything |
 | `overlay.toggle` | — | `Map` | Show/hide the keyboard window |
+| `overlay.summon` | — | `Here` | Bring the overlay to the bottom centre of the screen under the pointer, showing the keyboard if it was hidden |
 | `system.reload` | — | `Reload` | Reload configuration |
 | `key.passthrough` | `code` | The key's own legend | Send a literal key even while the layer is engaged — the escape hatch for keys you still need in the layer |
 

@@ -37,6 +37,7 @@ DEFAULTS: dict[str, Any] = {
     "window": {
         "pinned": True,
         "click_through": True,
+        "tray_icon": True,
     },
 }
 
