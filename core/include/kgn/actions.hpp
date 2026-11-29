@@ -103,6 +103,7 @@ enum class ActionId : std::uint8_t {
 
     LayerRelease,         // layer.release         -
     OverlayToggle,        // overlay.toggle        -
+    OverlaySummon,        // overlay.summon        -
     SystemReload,         // system.reload         -
     KeyPassthrough,       // key.passthrough       code
 };
@@ -184,6 +185,7 @@ struct Effect {
         Window,          // window or monitor operation; parameters in `action`
         LayerRelease,    // leave the cursor layer and release everything
         OverlayToggle,   // show/hide the keyboard window
+        OverlaySummon,   // bring the overlay to the screen under the pointer
         ReloadConfig,    // reload configuration
     };
 

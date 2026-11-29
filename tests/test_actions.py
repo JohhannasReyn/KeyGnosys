@@ -84,3 +84,10 @@ def test_bindings_file_lost_nothing_to_validation() -> None:
         (paths.BUNDLED_ROOT / "bindings" / "default.json").read_text("utf-8"))
     registry = Registry().load_all()
     assert len(registry.bindings["default"].bindings) == len(raw["bindings"])
+
+
+def test_overlay_summon_is_catalogued_without_parameters() -> None:
+    from keygnosys.actions import COMMAND_PARAMS
+    assert "overlay.summon" in CATALOG
+    assert validate_binding("overlay.summon", {}) is None
+    assert COMMAND_PARAMS["overlay.summon"] == [{}]

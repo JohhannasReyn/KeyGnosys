@@ -472,6 +472,9 @@ struct Core::Impl {
                 case Effect::Kind::OverlayToggle:
                     if (server) server->broadcast("overlay_toggle", Json::object());
                     break;
+                case Effect::Kind::OverlaySummon:
+                    if (server) server->broadcast("overlay_summon", Json::object());
+                    break;
                 case Effect::Kind::ReloadConfig:
                     reload();
                     break;

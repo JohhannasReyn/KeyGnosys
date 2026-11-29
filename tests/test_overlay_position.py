@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from PySide6.QtCore import QRect
+from PySide6.QtCore import QPoint, QRect
 from PySide6.QtGui import QGuiApplication
 
 from keygnosys import paths
@@ -37,6 +37,7 @@ def make_overlay(qtbot, tmp_path, monkeypatch):
                        overlay.define.picker):
             widget.hide()
             widget.deleteLater()
+        overlay.tray_icon.hide()
 
 
 def group_rect(overlay: Overlay) -> QRect:
@@ -91,3 +92,53 @@ def test_screen_geometry_change_refits(make_overlay, qtbot):
     overlay.screens = lambda: ([shrunk], shrunk)
     overlay.refit()
     assert shrunk.contains(group_rect(overlay))
+
+
+def test_summon_moves_overlay_to_the_screen_under_the_pointer(make_overlay):
+    overlay = make_overlay(400, 500, [PRIMARY, LEFT])
+    overlay.show()
+    overlay.pointer = lambda: QPoint(-1000, 0)       # on LEFT
+
+    overlay.summon()
+
+    rect = group_rect(overlay)
+    assert LEFT.contains(rect)
+    assert rect.center().x() == pytest.approx(LEFT.center().x(), abs=2)
+    pos = overlay.bar.pos()
+    assert saved(overlay) == (pos.x(), pos.y())
+
+
+def test_summon_shows_a_hidden_keyboard(make_overlay):
+    overlay = make_overlay(400, 500, [PRIMARY, LEFT])
+    overlay.show()
+    overlay.pointer = lambda: QPoint(100, 100)
+    overlay.window.hide()
+
+    overlay.summon()
+
+    assert overlay.window.isVisible()
+    assert overlay.settings.get("appearance.overlay_visible") is True
+
+
+def test_core_summon_request_summons(make_overlay):
+    overlay = make_overlay(400, 500, [PRIMARY, LEFT])
+    overlay.show()
+    overlay.pointer = lambda: QPoint(-1000, 0)
+
+    overlay.client.overlaySummonRequested.emit()
+
+    assert LEFT.contains(group_rect(overlay))
+
+
+def test_tray_menu_offers_bring_here_show_hide_and_quit(make_overlay):
+    overlay = make_overlay(400, 500, [PRIMARY, LEFT])
+    overlay.show()
+    overlay.pointer = lambda: QPoint(-1000, 0)
+    labels = [a.text() for a in overlay.tray_icon.contextMenu().actions()
+              if not a.isSeparator()]
+    assert labels == ["Bring overlay here", "Show or hide keyboard",
+                      "Quit KeyGnosys"]
+
+    overlay.tray_icon.contextMenu().actions()[0].trigger()
+
+    assert LEFT.contains(group_rect(overlay))

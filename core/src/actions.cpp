@@ -28,6 +28,7 @@ constexpr CatalogEntry kCatalog[] = {
     {ActionId::WindowMoveToMonitor, "window.move_to_monitor"},
     {ActionId::LayerRelease,        "layer.release"},
     {ActionId::OverlayToggle,       "overlay.toggle"},
+    {ActionId::OverlaySummon,       "overlay.summon"},
     {ActionId::SystemReload,        "system.reload"},
     {ActionId::KeyPassthrough,      "key.passthrough"},
 };
@@ -211,6 +212,7 @@ bool parseAction(std::string_view name, const Json& params, Action& out,
         case ActionId::PointerPrecision:
         case ActionId::LayerRelease:
         case ActionId::OverlayToggle:
+        case ActionId::OverlaySummon:
         case ActionId::SystemReload:
             break;   // no parameters
 
@@ -443,6 +445,11 @@ void Dispatcher::onDecision(const Decision& decision, TimePoint now,
 
         case ActionId::OverlayToggle:
             effect.kind = Effect::Kind::OverlayToggle;
+            out.push(effect);
+            break;
+
+        case ActionId::OverlaySummon:
+            effect.kind = Effect::Kind::OverlaySummon;
             out.push(effect);
             break;
 

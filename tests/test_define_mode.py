@@ -82,6 +82,7 @@ def make_overlay(qtbot, user_root, click_calls):
                        overlay.define.picker):
             widget.hide()
             widget.deleteLater()
+        overlay.tray_icon.hide()
 
 
 def user_file(user_root):

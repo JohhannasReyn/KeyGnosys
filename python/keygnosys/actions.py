@@ -173,6 +173,10 @@ _register(ActionSpec(
     summary="Show or hide the on-screen keyboard."))
 
 _register(ActionSpec(
+    "overlay.summon", _no_params, lambda p: "Here",
+    summary="Bring the on-screen keyboard to the screen under the pointer."))
+
+_register(ActionSpec(
     "system.reload", _no_params, lambda p: "Reload",
     summary="Reload layouts, bindings, themes and profiles from disk."))
 
@@ -239,6 +243,7 @@ COMMAND_PARAMS: dict[str, list[dict[str, Any]]] = {
     "window.move_to_monitor": [{"target": t} for t in ("next", "prev")],
     "layer.release": [{}],
     "overlay.toggle": [{}],
+    "overlay.summon": [{}],
     "system.reload": [{}],
     # Deliberately absent: key.passthrough takes an arbitrary key code, so
     # there is no finite menu of it. The editor offers it as a special entry

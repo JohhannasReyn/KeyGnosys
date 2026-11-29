@@ -679,6 +679,13 @@ screens, it stays where it is, even across two monitors. If it is partly off, it
 is pulled fully onto the screen it overlaps most. If it is on no screen, it moves
 to the bottom centre of the primary screen. Any such move is saved.
 
+A monitor that is powered off but still reports as attached cannot be detected
+this way. For that case the overlay has a notification-area icon. Clicking it,
+or choosing **Bring overlay here** from its menu, moves the overlay to the bottom
+centre of the screen under the pointer. The `overlay.summon` action does the
+same from the cursor layer. The menu also has **Show or hide keyboard** and
+**Quit KeyGnosys**.
+
 Unknown keys are preserved on rewrite (forward compatibility). Out-of-range values
 are clamped, and the clamp is reported as a diagnostic.
 
@@ -1083,6 +1090,7 @@ events.
 | `pointer` | `{x, y, monitor}` | Only while cursor layer is engaged, ≤20 Hz |
 | `drag_lock` | `{button, active}` | Drag lock engaged/released |
 | `overlay_toggle` | `{}` | The `overlay.toggle` action fired; the overlay shows or hides itself |
+| `overlay_summon` | `{}` | The `overlay.summon` action fired; the overlay moves to the screen under the pointer |
 | `config_changed` | `{kinds:["bindings","layouts",…], bindings_id:string}` | Core reloaded config (`reload_config`), or `set_bindings` switched the running map |
 | `diagnostic` | `{level:"info"\|"warn"\|"error", code, message, file?}` | §11 |
 | `shutdown` | `{reason}` | Core is exiting |
@@ -1575,6 +1583,7 @@ the button is guaranteed up — P7 outranks fidelity to the gesture.
 |--------|--------|----------------|-----------|
 | `layer.release` | — | `Exit` | Leave the cursor layer, release everything |
 | `overlay.toggle` | — | `Map` | Show/hide the keyboard window |
+| `overlay.summon` | — | `Here` | Bring the overlay to the bottom centre of the screen under the pointer, showing the keyboard if it was hidden |
 | `system.reload` | — | `Reload` | Reload configuration |
 | `key.passthrough` | `code` | The key's own legend | Send a literal key even while the layer is engaged — the escape hatch for keys you still need in the layer |
 

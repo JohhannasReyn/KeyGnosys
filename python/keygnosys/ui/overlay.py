@@ -11,7 +11,7 @@ import time
 
 import shiboken6
 from PySide6.QtCore import QPoint, QRect, QSize, Qt, QTimer
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtGui import QCursor, QGuiApplication
 from PySide6.QtWidgets import QApplication, QVBoxLayout, QWidget
 
 from .. import binding_store, paths
@@ -26,6 +26,7 @@ from .notice_tray import NoticeTray
 from .placement import default_spot, fit
 from .platform import clickthrough
 from .theme import ResolvedTheme, system_is_dark
+from .tray_icon import TrayIcon
 
 #: Vertical gap between the control bar and the keyboard beneath it.
 DOCK_GAP = 4
@@ -67,6 +68,9 @@ class Overlay:
         self.bar = ControlBar()
         self.tray = NoticeTray()
         self.define = DefineMode(self)
+        self.tray_icon = TrayIcon(on_summon=self.summon,
+                                  on_toggle=self._on_hide,
+                                  on_quit=self._on_quit)
 
         self._apply_documents()
         self._populate_bar()
@@ -178,6 +182,7 @@ class Overlay:
         self.client.focusChanged.connect(self._on_focus)
         self.client.windowsChanged.connect(self._on_windows)
         self.client.overlayToggleRequested.connect(self._on_hide)
+        self.client.overlaySummonRequested.connect(self.summon)
         self.client.connected.connect(self._on_connected)
         self.client.disconnected.connect(self._on_disconnected)
         self.client.configChanged.connect(self.define.on_config_changed)
@@ -354,6 +359,7 @@ class Overlay:
             self.window.show()
         self._reposition()
         self._watch_screens()
+        self.tray_icon.show()
 
         # Native window flags need a real window handle, so they are applied
         # after show() rather than in the constructor.
@@ -374,6 +380,27 @@ class Overlay:
         primary = QGuiApplication.primaryScreen()
         return ([s.availableGeometry() for s in QGuiApplication.screens()],
                 primary.availableGeometry())
+
+    def pointer(self) -> QPoint:
+        """Where the mouse pointer is, in global coordinates."""
+        return QCursor.pos()
+
+    def summon(self) -> None:
+        """Bring the overlay to the bottom centre of the screen under the
+        pointer, and show the keyboard if it was hidden.
+
+        The recovery for a monitor that is off but still reports as
+        attached: the position check cannot see that, but the user can
+        always reach the screen they are looking at.
+        """
+        rects, primary = self.screens()
+        here = self.pointer()
+        screen = next((r for r in rects if r.contains(here)), primary)
+        if not self.window.isVisible():
+            self.window.show()
+            self.settings.set("appearance.overlay_visible", True)
+        self._place(default_spot(self._group_size(), screen))
+        self._save_position()
 
     def _watch_screens(self) -> None:
         if getattr(self, "_watching_screens", False):
@@ -451,4 +478,5 @@ class Overlay:
         # Leaving define mode sends any reload still waiting on the debounce.
         self.define.exit()
         self._save_position()
+        self.tray_icon.hide()
         self.client.stop()

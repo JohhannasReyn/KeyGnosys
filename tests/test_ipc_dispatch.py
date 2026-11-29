@@ -69,3 +69,13 @@ def test_bindings_id_comes_from_hello_and_follows_config_changed(qtbot):
 
     assert client.bindings_id == "alt"
     assert seen == [payload]
+
+
+def test_overlay_summon_event_asks_the_overlay_to_come_here(qtbot):
+    client = IpcClient("keygnosys-test-unused")
+    seen = []
+    client.overlaySummonRequested.connect(lambda: seen.append(True))
+
+    client._dispatch({"v": 1, "t": "event", "n": "overlay_summon", "d": {}})
+
+    assert seen == [True]
