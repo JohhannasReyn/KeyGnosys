@@ -9,8 +9,10 @@ top edge, and it is the handle by which the overlay is moved and configured.
 from __future__ import annotations
 
 from PySide6.QtCore import QPoint, Qt, Signal
+from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import (
-    QComboBox, QFrame, QHBoxLayout, QLabel, QSlider, QToolButton, QWidget,
+    QComboBox, QFrame, QHBoxLayout, QLabel, QSlider, QStyle, QStyleOption,
+    QToolButton, QWidget,
 )
 
 from .theme import ResolvedTheme
@@ -250,6 +252,17 @@ class ControlBar(QWidget):
                 background: {accent.name()}; border-radius: 5px;
             }}
         """)
+
+    def paintEvent(self, event) -> None:
+        # The stylesheet's ControlBar background is not painted on its own:
+        # WA_TranslucentBackground implies WA_NoSystemBackground, which skips
+        # it. Unpainted pixels are fully transparent, and Windows sends clicks
+        # on those straight through to the window behind, whatever the
+        # click-through setting says. So paint it here.
+        option = QStyleOption()
+        option.initFrom(self)
+        painter = QPainter(self)
+        self.style().drawPrimitive(QStyle.PE_Widget, option, painter, self)
 
     # -- dragging ---------------------------------------------------------
 
