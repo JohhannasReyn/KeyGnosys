@@ -21,6 +21,8 @@ EXPORT_TIP = "Save this map to a file to share or keep"
 IMPORT_TIP = "Replace this map with one from a file (Undo brings it back)"
 #: Also the notice when an import is refused for a broken user copy.
 RESET_FIRST = "Reset to shipped first."
+#: A fill too faint to see that still takes clicks (alpha 0 would not).
+HIT = "rgba(0,0,0,1)"
 
 
 class ControlBar(QWidget):
@@ -53,6 +55,7 @@ class ControlBar(QWidget):
         root.setSpacing(6)
 
         self._grip = QLabel("⠿")
+        self._grip.setObjectName("grip")
         self._grip.setToolTip("Drag to move the overlay")
         self._grip.setCursor(Qt.SizeAllCursor)
         root.addWidget(self._grip)
@@ -96,6 +99,7 @@ class ControlBar(QWidget):
                                     "beneath it. Turn it off to drop a file "
                                     "on the keyboard to import it.")
         self._click.toggled.connect(self.clickThroughToggled)
+        self._click.toggled.connect(lambda _on: self.update())
         root.addWidget(self._click)
 
         self.define_button = _toggle("Define", "Edit what each key does in "
@@ -165,6 +169,7 @@ class ControlBar(QWidget):
         self._opacity.blockSignals(True)
         self._opacity.setValue(int(round(opacity * 100)))
         self._opacity.blockSignals(False)
+        self.update()
 
     def disable_click_through(self, reason: str) -> None:
         """Turn the control off and say why, rather than lying about it."""
@@ -173,6 +178,7 @@ class ControlBar(QWidget):
         self._click.setEnabled(False)
         self._click.setToolTip(reason)
         self._click.blockSignals(False)
+        self.update()
 
     def set_define_mode(self, on: bool, can_undo: bool, can_redo: bool,
                         can_transfer: bool = True,
@@ -218,8 +224,10 @@ class ControlBar(QWidget):
             QLabel#title {{ font-weight: 600; }}
             QLabel#define {{ color: #FFB020; font-weight: 700; }}
             QLabel#status {{ color: {theme.key_text_dim.name()}; font-size: 10px; }}
+            QLabel#grip, QSlider {{ background: {HIT}; }}
             QToolButton {{
                 color: {text.name()};
+                background: {HIT};
                 border: 1px solid transparent;
                 border-radius: 4px;
                 padding: 2px 5px;
@@ -253,12 +261,22 @@ class ControlBar(QWidget):
             }}
         """)
 
+    def see_through(self) -> bool:
+        """While click-through is on, the bar's background is not painted."""
+        return self._click.isChecked()
+
     def paintEvent(self, event) -> None:
-        # The stylesheet's ControlBar background is not painted on its own:
-        # WA_TranslucentBackground implies WA_NoSystemBackground, which skips
-        # it. Unpainted pixels are fully transparent, and Windows sends clicks
-        # on those straight through to the window behind, whatever the
-        # click-through setting says. So paint it here.
+        # Windows sends clicks on fully transparent pixels of this layered
+        # window straight through to the window behind. So with
+        # click-through on, the background is left unpainted and clicks
+        # between the controls pass through; the controls themselves carry
+        # a near-invisible fill (HIT) and stay clickable, so click-through
+        # can always be turned back off. With it off, the panel is painted
+        # and nothing passes. (The stylesheet's ControlBar background is not
+        # painted on its own: WA_TranslucentBackground implies
+        # WA_NoSystemBackground.)
+        if self.see_through():
+            return
         option = QStyleOption()
         option.initFrom(self)
         painter = QPainter(self)
