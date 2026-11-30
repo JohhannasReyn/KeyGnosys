@@ -1879,6 +1879,12 @@ The window **MUST NOT** take focus. `WA_ShowWithoutActivating` plus, on Windows,
 top edge and moved with it. Dragging it moves both. It is the only surface that
 accepts mouse input while click-through is on.
 
+While click-through is on, the bar's background is see-through and clicks
+between its controls pass to the window behind. Its controls (grip, pickers,
+slider, buttons) carry a fill too faint to see that still takes clicks, so
+click-through can always be turned back off from the bar. With click-through
+off, the bar paints a solid panel and no click passes through it.
+
 ### 9.2 Click-through
 
 Whole-window pass-through, toggled at runtime:
